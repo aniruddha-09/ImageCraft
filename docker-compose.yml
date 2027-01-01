@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - IMAGECRAFT_SECRET_KEY=change-me-in-production
+      - IMAGECRAFT_DATABASE_URL=sqlite+aiosqlite:///./imagecraft.db
+      - IMAGECRAFT_REDIS_URL=redis://redis:6379/0
+      - IMAGECRAFT_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
+    volumes:
+      - ./uploads:/app/uploads
+      - ./generated:/app/generated
+      - ./thumbnails:/app/thumbnails
+      - db-data:/app
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  redis-data:
